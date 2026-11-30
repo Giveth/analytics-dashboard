@@ -11,6 +11,7 @@ import { Col, Row } from '../../styled-components/grid';
 import { FlexCenter } from '../../styled-components/flex';
 import { IconWithTooltip } from '../../IconWithTooltip';
 import Spinner from '../../Spinner';
+import { StatsEmpty, StatsError } from '../../StatsStatus';
 import DatePicker from '../../DatePicker';
 import NetworkSelect from '../../NetworkSelect';
 import useDonationTokenStats from '../../../hooks/useDonationTokenStats';
@@ -20,7 +21,7 @@ const DonationTokenStats = () => {
 	const [fromDate, setFromDate] = useState(firstOfThisMonth());
 	const [toDate, setToDate] = useState(firstOfNextMonth());
 	const [selectedNetworkId, setSelectedNetworkId] = useState<number>();
-	const { tokenStats, loading } = useDonationTokenStats(
+	const { tokenStats, loading, error } = useDonationTokenStats(
 		fromDate,
 		toDate,
 		selectedNetworkId,
@@ -72,8 +73,12 @@ const DonationTokenStats = () => {
 			<Col md={1} />
 			{loading ? (
 				<Spinner />
+			) : error || !tokenStats ? (
+				<StatsError message={error} />
+			) : tokenStats.length === 0 ? (
+				<StatsEmpty />
 			) : (
-				<DonationTokenStatsChart tokenStats={tokenStats!} />
+				<DonationTokenStatsChart tokenStats={tokenStats} />
 			)}
 		</RowStyled>
 	);

@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
-import { statsGQLRequest } from '../lib/requests';
-import { IFetchDonorsCount, IResFormat } from '../types/gql';
-import { formatDateToISO, showToastError } from '../lib/helpers';
+import useStatsQuery, { requireTotal } from './useStatsQuery';
+import { IFetchDonorsCount } from '../types/gql';
+import { formatDateToISO } from '../lib/helpers';
 import { fetchDonorsCount } from '../gql/gqlDonors';
+
+const selectDonorsCount = (data: IFetchDonorsCount['data']) =>
+	requireTotal(data.totalDonorsCountPerDate);
 
 const useDonorsCount = (
 	fromDate: Date,
@@ -10,32 +12,22 @@ const useDonorsCount = (
 	selectedNetworkId?: number,
 	onlyEndaoment?: boolean,
 ) => {
-	const [donorsCount, setDonorsCount] = useState<IResFormat>();
-	const [loading, setLoading] = useState<boolean>(true);
-
-	useEffect(() => {
-		// Set by the cleanup, so a reply to a superseded request is ignored.
-		let stale = false;
-		!loading && setLoading(true);
-		const variables = {
+	const {
+		data: donorsCount,
+		loading,
+		error,
+	} = useStatsQuery(
+		fetchDonorsCount,
+		{
 			fromDate: formatDateToISO(fromDate),
 			toDate: formatDateToISO(toDate),
 			networkId: selectedNetworkId,
 			onlyEndaoment,
-		};
-		statsGQLRequest(fetchDonorsCount, variables)
-			.then((res: IFetchDonorsCount) => {
-				if (stale) return;
-				setDonorsCount(res.data.totalDonorsCountPerDate);
-			})
-			.catch(err => !stale && showToastError(err))
-			.finally(() => !stale && setLoading(false));
-		return () => {
-			stale = true;
-		};
-	}, [fromDate, toDate, selectedNetworkId, onlyEndaoment]);
+		},
+		selectDonorsCount,
+	);
 
-	return { donorsCount, loading };
+	return { donorsCount, loading, error };
 };
 
 export default useDonorsCount;

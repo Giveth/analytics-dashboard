@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
-import { statsGQLRequest } from '../lib/requests';
+import useStatsQuery, { requireTotal } from './useStatsQuery';
+import { IFetchProjectsCount } from '../types/gql';
+import { formatDateToISO } from '../lib/helpers';
 import { fetchProjectsCount } from '../gql/gqlProjects';
-import { IFetchProjectsCount, IResFormat } from '../types/gql';
-import { formatDateToISO, showToastError } from '../lib/helpers';
+
+const selectProjectsCount = (data: IFetchProjectsCount['data']) =>
+	requireTotal(data.projectsPerDate);
 
 const useProjectsCount = (
 	fromDate: Date,
@@ -11,33 +13,23 @@ const useProjectsCount = (
 	onlyVerified?: boolean,
 	onlyListed?: boolean,
 ) => {
-	const [projectsCount, setProjectsCount] = useState<IResFormat>();
-	const [loading, setLoading] = useState<boolean>(true);
-
-	useEffect(() => {
-		// Set by the cleanup, so a reply to a superseded request is ignored.
-		let stale = false;
-		!loading && setLoading(true);
-		const variables = {
+	const {
+		data: projectsCount,
+		loading,
+		error,
+	} = useStatsQuery(
+		fetchProjectsCount,
+		{
 			fromDate: formatDateToISO(fromDate),
 			toDate: formatDateToISO(toDate),
 			networkId: selectedNetworkId,
 			onlyVerified: onlyVerified || false,
 			onlyListed: onlyListed || false,
-		};
-		statsGQLRequest(fetchProjectsCount, variables)
-			.then((res: IFetchProjectsCount) => {
-				if (stale) return;
-				setProjectsCount(res.data.projectsPerDate);
-			})
-			.catch(err => !stale && showToastError(err))
-			.finally(() => !stale && setLoading(false));
-		return () => {
-			stale = true;
-		};
-	}, [fromDate, toDate, selectedNetworkId, onlyListed, onlyVerified]);
+		},
+		selectProjectsCount,
+	);
 
-	return { projectsCount, loading };
+	return { projectsCount, loading, error };
 };
 
 export default useProjectsCount;

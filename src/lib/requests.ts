@@ -15,7 +15,12 @@ const firstErrorMessage = (body: any): string | undefined => {
 // A failed response need not carry JSON at all (a proxy's HTML 502 page, an
 // empty body), so prefer the backend's own message and fall back to the status.
 async function httpErrorMessage(url: string, response: Response) {
-	const body = await response.json().catch(() => undefined);
+	const body = await response.json().catch(error => {
+		// The deadline can also expire while the body is still arriving. That
+		// is a timeout, not an HTTP error, so let postRequest report it.
+		if (error?.name === 'AbortError') throw error;
+		return undefined;
+	});
 	const message = Array.isArray(body?.message)
 		? body.message.join(', ')
 		: body?.message;
@@ -69,15 +74,23 @@ function postRequest(
 // Every Giveth platform statistic comes from giveth-v6-core. The stats queries
 // are public.
 //
-// GraphQL reports a failed query with HTTP 200 and an `errors` array, usually
-// with `data: null`. Reject here so that every caller can rely on `res.data`.
-export function statsGQLRequest(query: string, variables: {} = {}) {
+// `select` picks the value the caller needs out of `data` and returns
+// null/undefined when it is not there. GraphQL reports a failed query with
+// HTTP 200, an `errors` array and a null in place of the failed field, so a
+// missing value is rejected with the server's own message. A reply that
+// carries `errors` but still has the value (a partial result) is passed on.
+export function statsGQLRequest<T>(
+	query: string,
+	variables: {},
+	select: (data: any) => T | null | undefined,
+): Promise<T> {
 	return postRequest(
 		config.CORE_BACKEND_LINK,
 		{ query, variables },
 		STATS_REQUEST_TIMEOUT_MS,
 	).then(res => {
-		if (res?.errors?.length || !res?.data) {
+		const value = res?.data ? select(res.data) : undefined;
+		if (value === null || value === undefined) {
 			throw new Error(
 				firstErrorMessage(res) ??
 					`${
@@ -85,7 +98,7 @@ export function statsGQLRequest(query: string, variables: {} = {}) {
 					} returned no data`,
 			);
 		}
-		return res;
+		return value;
 	});
 }
 

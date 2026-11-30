@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
-import { statsGQLRequest } from '../lib/requests';
+import useStatsQuery from './useStatsQuery';
+import { IFetchTotalDonationsPerCategory } from '../types/gql';
+import { formatDateToISO } from '../lib/helpers';
 import { fetchTotalDonationsPerCategory } from '../gql/gqlDonations';
-import {
-	IFetchTotalDonationsPerCategory,
-	ITotalDonationsPerCategory,
-} from '../types/gql';
-import { formatDateToISO, showToastError } from '../lib/helpers';
+
+const selectCategoryDonations = (
+	data: IFetchTotalDonationsPerCategory['data'],
+) => data.totalDonationsPerCategory;
 
 const useCategoryDonations = (
 	fromDate: Date,
@@ -14,35 +14,23 @@ const useCategoryDonations = (
 	onlyVerified?: boolean,
 	onlyEndaoment?: boolean,
 ) => {
-	const [categoryDonations, setCategoryDonations] =
-		useState<ITotalDonationsPerCategory[]>();
-	const [loading, setLoading] = useState<boolean>(true);
-
-	useEffect(() => {
-		// Set by the cleanup, so a reply to a superseded request is ignored.
-		let stale = false;
-		!loading && setLoading(true);
-		const variables = {
+	const {
+		data: categoryDonations,
+		loading,
+		error,
+	} = useStatsQuery(
+		fetchTotalDonationsPerCategory,
+		{
 			fromDate: formatDateToISO(fromDate),
 			toDate: formatDateToISO(toDate),
 			networkId: selectedNetworkId,
 			onlyVerified,
 			onlyEndaoment,
-		};
-		statsGQLRequest(fetchTotalDonationsPerCategory, variables)
-			.then((res: IFetchTotalDonationsPerCategory) => {
-				if (stale) return;
-				const total = res.data.totalDonationsPerCategory;
-				setCategoryDonations(total);
-			})
-			.catch(err => !stale && showToastError(err))
-			.finally(() => !stale && setLoading(false));
-		return () => {
-			stale = true;
-		};
-	}, [fromDate, toDate, selectedNetworkId, onlyVerified, onlyEndaoment]);
+		},
+		selectCategoryDonations,
+	);
 
-	return { categoryDonations, loading };
+	return { categoryDonations, loading, error };
 };
 
 export default useCategoryDonations;

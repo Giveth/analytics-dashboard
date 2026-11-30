@@ -10,6 +10,7 @@ import {
 import styled from 'styled-components';
 import { Col, Row } from '../../styled-components/grid';
 import Spinner from '../../Spinner';
+import { StatsError } from '../../StatsStatus';
 import {
 	firstOfNextMonth,
 	thousandsSeparator,
@@ -23,7 +24,10 @@ import DatePicker from '../../DatePicker';
 const DonorsCount = () => {
 	const [fromDate, setFromDate] = useState(firstOfThisMonth());
 	const [toDate, setToDate] = useState(firstOfNextMonth());
-	const { newDonorsCount, loading } = useNewDonorsCount(fromDate, toDate);
+	const { newDonorsCount, loading, error } = useNewDonorsCount(
+		fromDate,
+		toDate,
+	);
 	return (
 		<RowStyled>
 			<Col md={4}>
@@ -55,6 +59,8 @@ const DonorsCount = () => {
 				<H6>Total:</H6>
 				{loading ? (
 					<Spinner />
+				) : error ? (
+					<StatsError message={error} />
 				) : (
 					<H2>{thousandsSeparator(newDonorsCount)}</H2>
 				)}

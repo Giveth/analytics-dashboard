@@ -5,8 +5,10 @@ export interface IMonthlyData {
 	}[];
 }
 
-export interface IResFormat extends IMonthlyData {
+export interface IResFormat {
 	total: number;
+	// Null when the server could not produce the breakdown (a partial reply).
+	totalPerMonthAndYear?: IMonthlyData['totalPerMonthAndYear'] | null;
 }
 
 export interface IFetchProjectsCount {

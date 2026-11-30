@@ -17,6 +17,7 @@ import { Col, Row } from '../../styled-components/grid';
 import { FlexCenter } from '../../styled-components/flex';
 import { IconWithTooltip } from '../../IconWithTooltip';
 import Spinner from '../../Spinner';
+import { StatsError } from '../../StatsStatus';
 import useDonationsCount from '../../../hooks/useDonationsCount';
 import DonationsChart from './charts/DonationsChart';
 import CheckBox from '../../CheckBox';
@@ -29,7 +30,7 @@ const DonationsCount = () => {
 	const [selectedNetworkId, setSelectedNetworkId] = useState<number>();
 	const [onlyVerified, setOnlyVerified] = useState(false);
 	const [onlyEndaoment, setOnlyEndaoment] = useState<boolean>(false);
-	const { donationsCount, loading } = useDonationsCount(
+	const { donationsCount, loading, error } = useDonationsCount(
 		fromDate,
 		toDate,
 		selectedNetworkId,
@@ -93,12 +94,20 @@ const DonationsCount = () => {
 			<Col md={1} />
 			<Col md={2}>
 				<H6>Total:</H6>
-				{loading ? <Spinner /> : <H2>{thousandsSeparator(total)}</H2>}
+				{loading ? (
+					<Spinner />
+				) : error ? (
+					<StatsError message={error} />
+				) : (
+					<H2>{thousandsSeparator(total)}</H2>
+				)}
 			</Col>
 			{loading ? (
 				<Spinner />
+			) : error ? null : totalPerMonthAndYear ? (
+				<DonationsChart totalPerMonthAndYear={totalPerMonthAndYear} />
 			) : (
-				<DonationsChart totalPerMonthAndYear={totalPerMonthAndYear!} />
+				<StatsError message='the monthly breakdown was not returned' />
 			)}
 		</RowStyled>
 	);

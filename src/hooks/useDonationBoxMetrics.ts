@@ -1,35 +1,35 @@
-import { useEffect, useState } from 'react';
-import { statsGQLRequest } from '../lib/requests';
+import useStatsQuery from './useStatsQuery';
 import { IDonationBoxMetrics } from '../types/gql';
-import { formatDateToISO, showToastError } from '../lib/helpers';
+import { formatDateToISO } from '../lib/helpers';
 import { fetchDonationBoxMetrics } from '../gql/gqlDonations';
 
-const useDonationBoxMetrics = (fromDate: Date, toDate: Date) => {
-	const [donationMetrics, setDonationMetrics] =
-		useState<IDonationBoxMetrics | null>(null);
-	const [loading, setLoading] = useState<boolean>(true);
+// All three figures are shown, so a reply missing any of them is not usable.
+const selectDonationMetrics = (data: {
+	donationMetrics?: Partial<IDonationBoxMetrics> | null;
+}) => {
+	const metrics = data.donationMetrics;
+	return typeof metrics?.totalDonationsToGiveth === 'number' &&
+		typeof metrics.totalUsdValueToGiveth === 'number' &&
+		typeof metrics.averagePercentageToGiveth === 'number'
+		? (metrics as IDonationBoxMetrics)
+		: undefined;
+};
 
-	useEffect(() => {
-		// Set by the cleanup, so a reply to a superseded request is ignored.
-		let stale = false;
-		setLoading(true);
-		const variables = {
+const useDonationBoxMetrics = (fromDate: Date, toDate: Date) => {
+	const {
+		data: donationMetrics,
+		loading,
+		error,
+	} = useStatsQuery(
+		fetchDonationBoxMetrics,
+		{
 			fromDate: formatDateToISO(fromDate),
 			toDate: formatDateToISO(toDate),
-		};
-		statsGQLRequest(fetchDonationBoxMetrics, variables)
-			.then(res => {
-				if (stale) return;
-				setDonationMetrics(res.data.donationMetrics);
-			})
-			.catch(err => !stale && showToastError(err))
-			.finally(() => !stale && setLoading(false));
-		return () => {
-			stale = true;
-		};
-	}, [fromDate, toDate]);
+		},
+		selectDonationMetrics,
+	);
 
-	return { donationMetrics, loading };
+	return { donationMetrics, loading, error };
 };
 
 export default useDonationBoxMetrics;
