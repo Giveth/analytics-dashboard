@@ -2,7 +2,7 @@ export const fetchProjectsCount = `
   query (
     $fromDate: String
     $toDate: String
-    $networkId: Float
+    $networkId: Int
     $onlyVerified: Boolean
     $onlyListed: Boolean
   ) {

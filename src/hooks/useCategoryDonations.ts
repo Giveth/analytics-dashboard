@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BackendVersion, statsGQLRequest } from '../lib/requests';
+import { statsGQLRequest } from '../lib/requests';
 import { fetchTotalDonationsPerCategory } from '../gql/gqlDonations';
 import {
 	IFetchTotalDonationsPerCategory,
@@ -8,7 +8,6 @@ import {
 import { formatDateToISO, showToastError } from '../lib/helpers';
 
 const useCategoryDonations = (
-	version: BackendVersion,
 	fromDate: Date,
 	toDate: Date,
 	selectedNetworkId?: number,
@@ -20,6 +19,8 @@ const useCategoryDonations = (
 	const [loading, setLoading] = useState<boolean>(true);
 
 	useEffect(() => {
+		// Set by the cleanup, so a reply to a superseded request is ignored.
+		let stale = false;
 		!loading && setLoading(true);
 		const variables = {
 			fromDate: formatDateToISO(fromDate),
@@ -28,21 +29,18 @@ const useCategoryDonations = (
 			onlyVerified,
 			onlyEndaoment,
 		};
-		statsGQLRequest(version, fetchTotalDonationsPerCategory, variables)
+		statsGQLRequest(fetchTotalDonationsPerCategory, variables)
 			.then((res: IFetchTotalDonationsPerCategory) => {
+				if (stale) return;
 				const total = res.data.totalDonationsPerCategory;
 				setCategoryDonations(total);
 			})
-			.catch(showToastError)
-			.finally(() => setLoading(false));
-	}, [
-		fromDate,
-		toDate,
-		selectedNetworkId,
-		onlyVerified,
-		onlyEndaoment,
-		version,
-	]);
+			.catch(err => !stale && showToastError(err))
+			.finally(() => !stale && setLoading(false));
+		return () => {
+			stale = true;
+		};
+	}, [fromDate, toDate, selectedNetworkId, onlyVerified, onlyEndaoment]);
 
 	return { categoryDonations, loading };
 };

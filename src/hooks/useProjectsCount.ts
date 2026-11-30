@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
-import { BackendVersion, statsGQLRequest } from '../lib/requests';
+import { statsGQLRequest } from '../lib/requests';
 import { fetchProjectsCount } from '../gql/gqlProjects';
 import { IFetchProjectsCount, IResFormat } from '../types/gql';
 import { formatDateToISO, showToastError } from '../lib/helpers';
 
 const useProjectsCount = (
-	version: BackendVersion,
 	fromDate: Date,
 	toDate: Date,
 	selectedNetworkId?: number,
@@ -16,6 +15,8 @@ const useProjectsCount = (
 	const [loading, setLoading] = useState<boolean>(true);
 
 	useEffect(() => {
+		// Set by the cleanup, so a reply to a superseded request is ignored.
+		let stale = false;
 		!loading && setLoading(true);
 		const variables = {
 			fromDate: formatDateToISO(fromDate),
@@ -24,20 +25,17 @@ const useProjectsCount = (
 			onlyVerified: onlyVerified || false,
 			onlyListed: onlyListed || false,
 		};
-		statsGQLRequest(version, fetchProjectsCount, variables)
+		statsGQLRequest(fetchProjectsCount, variables)
 			.then((res: IFetchProjectsCount) => {
+				if (stale) return;
 				setProjectsCount(res.data.projectsPerDate);
 			})
-			.catch(showToastError)
-			.finally(() => setLoading(false));
-	}, [
-		fromDate,
-		toDate,
-		selectedNetworkId,
-		onlyListed,
-		onlyVerified,
-		version,
-	]);
+			.catch(err => !stale && showToastError(err))
+			.finally(() => !stale && setLoading(false));
+		return () => {
+			stale = true;
+		};
+	}, [fromDate, toDate, selectedNetworkId, onlyListed, onlyVerified]);
 
 	return { projectsCount, loading };
 };

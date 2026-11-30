@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
-import { BackendVersion, statsGQLRequest } from '../lib/requests';
+import { statsGQLRequest } from '../lib/requests';
 import { IFetchDonorsCount, IResFormat } from '../types/gql';
 import { formatDateToISO, showToastError } from '../lib/helpers';
 import { fetchDonorsCount } from '../gql/gqlDonors';
 
 const useDonorsCount = (
-	version: BackendVersion,
 	fromDate: Date,
 	toDate: Date,
 	selectedNetworkId?: number,
@@ -15,6 +14,8 @@ const useDonorsCount = (
 	const [loading, setLoading] = useState<boolean>(true);
 
 	useEffect(() => {
+		// Set by the cleanup, so a reply to a superseded request is ignored.
+		let stale = false;
 		!loading && setLoading(true);
 		const variables = {
 			fromDate: formatDateToISO(fromDate),
@@ -22,13 +23,17 @@ const useDonorsCount = (
 			networkId: selectedNetworkId,
 			onlyEndaoment,
 		};
-		statsGQLRequest(version, fetchDonorsCount, variables)
+		statsGQLRequest(fetchDonorsCount, variables)
 			.then((res: IFetchDonorsCount) => {
+				if (stale) return;
 				setDonorsCount(res.data.totalDonorsCountPerDate);
 			})
-			.catch(showToastError)
-			.finally(() => setLoading(false));
-	}, [fromDate, toDate, selectedNetworkId, onlyEndaoment, version]);
+			.catch(err => !stale && showToastError(err))
+			.finally(() => !stale && setLoading(false));
+		return () => {
+			stale = true;
+		};
+	}, [fromDate, toDate, selectedNetworkId, onlyEndaoment]);
 
 	return { donorsCount, loading };
 };

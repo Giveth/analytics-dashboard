@@ -1,30 +1,32 @@
 import { useEffect, useState } from 'react';
-import { BackendVersion, statsGQLRequest } from '../lib/requests';
+import { statsGQLRequest } from '../lib/requests';
 import { IFetchNewDonorsCount } from '../types/gql';
 import { formatDateToISO, showToastError } from '../lib/helpers';
 import { fetchNewDonorsCount } from '../gql/gqlDonors';
 
-const useNewDonorsCount = (
-	version: BackendVersion,
-	fromDate: Date,
-	toDate: Date,
-) => {
+const useNewDonorsCount = (fromDate: Date, toDate: Date) => {
 	const [newDonorsCount, setNewDonorsCount] = useState<number>();
 	const [loading, setLoading] = useState<boolean>(true);
 
 	useEffect(() => {
+		// Set by the cleanup, so a reply to a superseded request is ignored.
+		let stale = false;
 		!loading && setLoading(true);
 		const variables = {
 			fromDate: formatDateToISO(fromDate),
 			toDate: formatDateToISO(toDate),
 		};
-		statsGQLRequest(version, fetchNewDonorsCount, variables)
+		statsGQLRequest(fetchNewDonorsCount, variables)
 			.then((res: IFetchNewDonorsCount) => {
+				if (stale) return;
 				setNewDonorsCount(res.data.newDonorsCountPerDate.total);
 			})
-			.catch(showToastError)
-			.finally(() => setLoading(false));
-	}, [fromDate, toDate, version]);
+			.catch(err => !stale && showToastError(err))
+			.finally(() => !stale && setLoading(false));
+		return () => {
+			stale = true;
+		};
+	}, [fromDate, toDate]);
 
 	return { newDonorsCount, loading };
 };

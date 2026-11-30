@@ -22,9 +22,8 @@ import ProjectsChart from './charts/ProjectsChart';
 import CheckBox from '../../CheckBox';
 import DatePicker from '../../DatePicker';
 import NetworkSelect from '../../NetworkSelect';
-import type { BackendVersion } from '../../../lib/requests';
 
-const ProjectsCount = ({ version = 'v5' }: { version?: BackendVersion }) => {
+const ProjectsCount = () => {
 	const [fromDate, setFromDate] = useState(firstOfGiveth());
 	const [toDate, setToDate] = useState(firstOfNextMonth());
 	const [selectedNetworkId, setSelectedNetworkId] = useState<number>();
@@ -32,7 +31,6 @@ const ProjectsCount = ({ version = 'v5' }: { version?: BackendVersion }) => {
 	const [onlyListed, setOnlyListed] = useState(false);
 
 	const { projectsCount, loading } = useProjectsCount(
-		version,
 		fromDate,
 		toDate,
 		selectedNetworkId,

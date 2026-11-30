@@ -31,7 +31,7 @@ interface TabProps {
 	active: boolean;
 }
 
-// Sticky rather than fixed: with nine tabs the bar wraps on narrower screens,
+// Sticky rather than fixed: the bar wraps on narrower screens,
 // and a sticky bar keeps its own height in the flow instead of covering the
 // page.
 const Nav = styled.div`

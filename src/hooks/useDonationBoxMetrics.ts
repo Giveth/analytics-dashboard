@@ -1,34 +1,33 @@
 import { useEffect, useState } from 'react';
-import { BackendVersion, statsGQLRequest } from '../lib/requests';
+import { statsGQLRequest } from '../lib/requests';
 import { IDonationBoxMetrics } from '../types/gql';
 import { formatDateToISO, showToastError } from '../lib/helpers';
 import { fetchDonationBoxMetrics } from '../gql/gqlDonations';
 
-const useDonationBoxMetrics = (
-	version: BackendVersion,
-	fromDate: Date,
-	toDate: Date,
-) => {
+const useDonationBoxMetrics = (fromDate: Date, toDate: Date) => {
 	const [donationMetrics, setDonationMetrics] =
 		useState<IDonationBoxMetrics | null>(null);
 	const [loading, setLoading] = useState<boolean>(true);
 
 	useEffect(() => {
+		// Set by the cleanup, so a reply to a superseded request is ignored.
+		let stale = false;
 		setLoading(true);
 		const variables = {
 			fromDate: formatDateToISO(fromDate),
 			toDate: formatDateToISO(toDate),
 		};
-		statsGQLRequest(version, fetchDonationBoxMetrics, variables)
+		statsGQLRequest(fetchDonationBoxMetrics, variables)
 			.then(res => {
-				if (res.errors) {
-					throw new Error(res.errors[0].message);
-				}
+				if (stale) return;
 				setDonationMetrics(res.data.donationMetrics);
 			})
-			.catch(showToastError)
-			.finally(() => setLoading(false));
-	}, [fromDate, toDate, version]);
+			.catch(err => !stale && showToastError(err))
+			.finally(() => !stale && setLoading(false));
+		return () => {
+			stale = true;
+		};
+	}, [fromDate, toDate]);
 
 	return { donationMetrics, loading };
 };
