@@ -1,35 +1,27 @@
-import { useEffect, useState } from 'react';
-import { BackendVersion, statsGQLRequest } from '../lib/requests';
+import useStatsQuery from './useStatsQuery';
 import { IFetchNewDonorsDonationTotalUsd } from '../types/gql';
-import { formatDateToISO, showToastError } from '../lib/helpers';
+import { formatDateToISO } from '../lib/helpers';
 import { fetchNewDonorsDonationTotalUsd } from '../gql/gqlDonors';
 
-const useNewDonorsDonationTotalUsd = (
-	version: BackendVersion,
-	fromDate: Date,
-	toDate: Date,
-) => {
-	const [newDonorsDonationTotalUsd, setNewDonorsDonationTotalUsd] =
-		useState<number>();
-	const [loading, setLoading] = useState<boolean>(true);
+const selectNewDonorsDonationTotalUsd = (
+	data: IFetchNewDonorsDonationTotalUsd['data'],
+) => data.newDonorsDonationTotalUsdPerDate?.total;
 
-	useEffect(() => {
-		!loading && setLoading(true);
-		const variables = {
+const useNewDonorsDonationTotalUsd = (fromDate: Date, toDate: Date) => {
+	const {
+		data: newDonorsDonationTotalUsd,
+		loading,
+		error,
+	} = useStatsQuery(
+		fetchNewDonorsDonationTotalUsd,
+		{
 			fromDate: formatDateToISO(fromDate),
 			toDate: formatDateToISO(toDate),
-		};
-		statsGQLRequest(version, fetchNewDonorsDonationTotalUsd, variables)
-			.then((res: IFetchNewDonorsDonationTotalUsd) => {
-				setNewDonorsDonationTotalUsd(
-					res.data.newDonorsDonationTotalUsdPerDate.total,
-				);
-			})
-			.catch(showToastError)
-			.finally(() => setLoading(false));
-	}, [fromDate, toDate, version]);
+		},
+		selectNewDonorsDonationTotalUsd,
+	);
 
-	return { newDonorsDonationTotalUsd, loading };
+	return { newDonorsDonationTotalUsd, loading, error };
 };
 
 export default useNewDonorsDonationTotalUsd;

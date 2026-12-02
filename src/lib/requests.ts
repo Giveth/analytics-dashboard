@@ -1,59 +1,57 @@
-import { isSSR } from './helpers';
-import storageLabel from './localStorage';
 import config from '../configuration';
 
 // A server that accepts the connection but never answers would otherwise
 // leave a chart spinning until the browser gives up, with a bare "Failed to
-// fetch". Generous by default: some v5 stats queries take close to 30s.
+// fetch".
 const REQUEST_TIMEOUT_MS = 60_000;
-// v6 answers every stats query in well under a second.
-const V6_REQUEST_TIMEOUT_MS = 20_000;
+// giveth-v6-core answers every stats query in well under a second.
+const STATS_REQUEST_TIMEOUT_MS = 20_000;
 
-export function sendRequest(
+const firstErrorMessage = (body: any): string | undefined => {
+	const message = body?.errors?.[0]?.message;
+	return typeof message === 'string' && message ? message : undefined;
+};
+
+// A failed response need not carry JSON at all (a proxy's HTML 502 page, an
+// empty body), so prefer the backend's own message and fall back to the status.
+async function httpErrorMessage(url: string, response: Response) {
+	const body = await response.json().catch(error => {
+		// The deadline can also expire while the body is still arriving. That
+		// is a timeout, not an HTTP error, so let postRequest report it.
+		if (error?.name === 'AbortError') throw error;
+		return undefined;
+	});
+	const message = Array.isArray(body?.message)
+		? body.message.join(', ')
+		: body?.message;
+	if (typeof message === 'string' && message) return message;
+	return (
+		firstErrorMessage(body) ??
+		`${new URL(url).host} responded with HTTP ${response.status}${
+			response.statusText ? ` ${response.statusText}` : ''
+		}`
+	);
+}
+
+function postRequest(
 	url: string,
-	method: 'POST' | 'GET' | 'PUT',
-	authorization: boolean = false,
-	body?: {},
-	query?: {},
-	additionalHeaders: HeadersInit = {},
-	additionalOptions: RequestInit = {},
+	body: {},
 	timeoutMs: number = REQUEST_TIMEOUT_MS,
 ) {
-	const token = !isSSR() ? localStorage.getItem(storageLabel.TOKEN) : null;
-	const Authorization =
-		authorization && token ? `Bearer ${token}` : undefined;
-	const defaultHeaders = {
-		'Content-Type': 'application/json',
-		...additionalHeaders,
-	};
-	const headers = Authorization
-		? {
-				...defaultHeaders,
-				Authorization,
-				authVersion: '2',
-		  }
-		: { ...defaultHeaders };
 	const controller = new AbortController();
 	const timeout = setTimeout(() => controller.abort(), timeoutMs);
 	try {
-		return fetch(url + '?' + new URLSearchParams(query), {
-			method,
-			headers,
+		return fetch(url, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify(body),
 			signal: controller.signal,
-			...additionalOptions,
 		})
 			.then(async response => {
 				if (response.ok) {
 					return await response.json();
-				} else {
-					const errorObject = await response.json();
-					const errorMessage =
-						(errorObject.message ||
-							errorObject?.errors[0]?.message) ??
-						'An error occurred';
-					return Promise.reject(new Error(errorMessage));
 				}
+				throw new Error(await httpErrorMessage(url, response));
 			})
 			.catch(error =>
 				Promise.reject(
@@ -73,143 +71,37 @@ export function sendRequest(
 	}
 }
 
-export function getRequest(
-	url: string,
-	authorization: boolean = false,
-	query: {} = {},
-	additionalHeaders: HeadersInit = {},
-	additionalOptions: RequestInit = {},
-) {
-	return sendRequest(
-		url,
-		'GET',
-		authorization,
-		undefined,
-		query,
-		additionalHeaders,
-		additionalOptions,
-	);
-}
-
-export function postRequest(
-	url: string,
-	authorization: boolean = false,
-	body: {} = {},
-	additionalHeaders: HeadersInit = {},
-	additionalOptions: RequestInit = {},
-	timeoutMs?: number,
-) {
-	return sendRequest(
-		url,
-		'POST',
-		authorization,
-		body,
-		undefined,
-		additionalHeaders,
-		additionalOptions,
-		timeoutMs,
-	);
-}
-
-export function putRequest(
-	url: string,
-	authorization: boolean = false,
-	body: {} = {},
-	additionalHeaders: HeadersInit = {},
-	additionalOptions: RequestInit = {},
-) {
-	return sendRequest(
-		url,
-		'PUT',
-		authorization,
-		body,
-		undefined,
-		additionalHeaders,
-		additionalOptions,
-	);
-}
-
-export function gqlRequest(
-	url: string,
-	authorization: boolean = false,
+// Every Giveth platform statistic comes from giveth-v6-core. The stats queries
+// are public.
+//
+// `select` picks the value the caller needs out of `data` and returns
+// null/undefined when it is not there. GraphQL reports a failed query with
+// HTTP 200, an `errors` array and a null in place of the failed field, so a
+// missing value is rejected with the server's own message. A reply that
+// carries `errors` but still has the value (a partial result) is passed on.
+export function statsGQLRequest<T>(
 	query: string,
-	variables: {} = {},
-	additionalHeaders: HeadersInit = {},
-	additionalOptions: RequestInit = {},
-) {
+	variables: {},
+	select: (data: any) => T | null | undefined,
+): Promise<T> {
 	return postRequest(
-		url,
-		authorization,
-		{
-			query,
-			variables,
-		},
-		additionalHeaders,
-		additionalOptions,
-	);
-}
-
-export function backendGQLRequest(
-	query: string,
-	variables: {} = {},
-	additionalHeaders: HeadersInit = {},
-	additionalOptions: RequestInit = {},
-) {
-	return postRequest(
-		config.BACKEND_LINK,
-		true,
+		config.CORE_BACKEND_LINK,
 		{ query, variables },
-		additionalHeaders,
-		additionalOptions,
-	);
+		STATS_REQUEST_TIMEOUT_MS,
+	).then(res => {
+		const value = res?.data ? select(res.data) : undefined;
+		if (value === null || value === undefined) {
+			throw new Error(
+				firstErrorMessage(res) ??
+					`${
+						new URL(config.CORE_BACKEND_LINK).host
+					} returned no data`,
+			);
+		}
+		return value;
+	});
 }
 
-export function v6BackendGQLRequest(
-	query: string,
-	variables: {} = {},
-	additionalHeaders: HeadersInit = {},
-	additionalOptions: RequestInit = {},
-) {
-	// The stats queries are public, and a v5 login token means nothing to v6.
-	return postRequest(
-		config.V6_BACKEND_LINK,
-		false,
-		{ query, variables },
-		additionalHeaders,
-		additionalOptions,
-		V6_REQUEST_TIMEOUT_MS,
-	);
-}
-
-export type BackendVersion = 'v5' | 'v6';
-
-// giveth-v6-core serves the same stats queries as impact-graph (v5), with the
-// same names and arguments, except that it types `networkId` as Int where v5
-// uses Float. So one query text serves both once that variable is retyped.
-const toV6Query = (query: string) =>
-	query.replace(/\$networkId: Float/g, '$networkId: Int');
-
-export function statsGQLRequest(
-	version: BackendVersion,
-	query: string,
-	variables: {} = {},
-) {
-	return version === 'v6'
-		? v6BackendGQLRequest(toV6Query(query), variables)
-		: backendGQLRequest(query, variables);
-}
-
-export function deVouchGQLRequest(
-	query: string,
-	variables: {} = {},
-	additionalHeaders: HeadersInit = {},
-	additionalOptions: RequestInit = {},
-) {
-	return postRequest(
-		config.DEVOUCH_BACKEND_URL,
-		true,
-		{ query, variables },
-		additionalHeaders,
-		additionalOptions,
-	);
+export function deVouchGQLRequest(query: string, variables: {} = {}) {
+	return postRequest(config.DEVOUCH_BACKEND_URL, { query, variables });
 }

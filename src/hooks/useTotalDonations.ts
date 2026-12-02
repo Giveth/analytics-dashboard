@@ -1,46 +1,35 @@
-import { useEffect, useState } from 'react';
-import { BackendVersion, statsGQLRequest } from '../lib/requests';
-import { IFetchTotalDonationsUSD, IResFormat } from '../types/gql';
-import { formatDateToISO, showToastError } from '../lib/helpers';
+import useStatsQuery, { requireTotal } from './useStatsQuery';
+import { IFetchTotalDonationsUSD } from '../types/gql';
+import { formatDateToISO } from '../lib/helpers';
 import { fetchTotalDonationsUSD } from '../gql/gqlDonations';
 
+const selectTotalDonations = (data: IFetchTotalDonationsUSD['data']) =>
+	requireTotal(data.donationsTotalUsdPerDate);
+
 const useTotalDonations = (
-	version: BackendVersion,
 	fromDate: Date,
 	toDate: Date,
 	selectedNetworkId?: number,
 	onlyVerified?: boolean,
 	onlyEndaoment?: boolean,
 ) => {
-	const [totalDonations, setTotalDonations] = useState<IResFormat>();
-	const [loading, setLoading] = useState<boolean>(true);
-
-	useEffect(() => {
-		!loading && setLoading(true);
-		const variables = {
+	const {
+		data: totalDonations,
+		loading,
+		error,
+	} = useStatsQuery(
+		fetchTotalDonationsUSD,
+		{
 			fromDate: formatDateToISO(fromDate),
 			toDate: formatDateToISO(toDate),
 			networkId: selectedNetworkId,
 			onlyVerified,
 			onlyEndaoment,
-		};
-		statsGQLRequest(version, fetchTotalDonationsUSD, variables)
-			.then((res: IFetchTotalDonationsUSD) => {
-				const total = res.data.donationsTotalUsdPerDate;
-				setTotalDonations(total);
-			})
-			.catch(showToastError)
-			.finally(() => setLoading(false));
-	}, [
-		fromDate,
-		toDate,
-		selectedNetworkId,
-		onlyVerified,
-		onlyEndaoment,
-		version,
-	]);
+		},
+		selectTotalDonations,
+	);
 
-	return { totalDonations, loading };
+	return { totalDonations, loading, error };
 };
 
 export default useTotalDonations;

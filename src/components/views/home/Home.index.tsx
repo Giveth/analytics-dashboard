@@ -6,7 +6,7 @@ import TabContent from './TabContent';
 import { TABS, Tab } from './tabNames';
 
 const HomeIndex = () => {
-	const [activeTab, setActiveTab] = useState<Tab>(TABS.V5_DONATIONS);
+	const [activeTab, setActiveTab] = useState<Tab>(TABS.DONATIONS);
 
 	return (
 		<>

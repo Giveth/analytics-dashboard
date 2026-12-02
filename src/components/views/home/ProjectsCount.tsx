@@ -11,6 +11,7 @@ import React, { useState } from 'react';
 import { Col, Row } from '../../styled-components/grid';
 import useProjectsCount from '../../../hooks/useProjectsCount';
 import Spinner from '../../Spinner';
+import { StatsError } from '../../StatsStatus';
 import {
 	firstOfNextMonth,
 	firstOfGiveth,
@@ -22,17 +23,15 @@ import ProjectsChart from './charts/ProjectsChart';
 import CheckBox from '../../CheckBox';
 import DatePicker from '../../DatePicker';
 import NetworkSelect from '../../NetworkSelect';
-import type { BackendVersion } from '../../../lib/requests';
 
-const ProjectsCount = ({ version = 'v5' }: { version?: BackendVersion }) => {
+const ProjectsCount = () => {
 	const [fromDate, setFromDate] = useState(firstOfGiveth());
 	const [toDate, setToDate] = useState(firstOfNextMonth());
 	const [selectedNetworkId, setSelectedNetworkId] = useState<number>();
 	const [onlyVerified, setOnlyVerified] = useState(false);
 	const [onlyListed, setOnlyListed] = useState(false);
 
-	const { projectsCount, loading } = useProjectsCount(
-		version,
+	const { projectsCount, loading, error } = useProjectsCount(
 		fromDate,
 		toDate,
 		selectedNetworkId,
@@ -105,12 +104,20 @@ const ProjectsCount = ({ version = 'v5' }: { version?: BackendVersion }) => {
 			<Col md={1} />
 			<Col md={2}>
 				<H6>Total:</H6>
-				{loading ? <Spinner /> : <H2>{thousandsSeparator(total)}</H2>}
+				{loading ? (
+					<Spinner />
+				) : error ? (
+					<StatsError message={error} />
+				) : (
+					<H2>{thousandsSeparator(total)}</H2>
+				)}
 			</Col>
 			{loading ? (
 				<Spinner />
+			) : error ? null : totalPerMonthAndYear ? (
+				<ProjectsChart totalPerMonthAndYear={totalPerMonthAndYear} />
 			) : (
-				<ProjectsChart totalPerMonthAndYear={totalPerMonthAndYear!} />
+				<StatsError message='the monthly breakdown was not returned' />
 			)}
 		</RowStyled>
 	);

@@ -5,8 +5,10 @@ export interface IMonthlyData {
 	}[];
 }
 
-export interface IResFormat extends IMonthlyData {
+export interface IResFormat {
 	total: number;
+	// Null when the server could not produce the breakdown (a partial reply).
+	totalPerMonthAndYear?: IMonthlyData['totalPerMonthAndYear'] | null;
 }
 
 export interface IFetchProjectsCount {
@@ -76,27 +78,6 @@ export interface IDonationBoxMetrics {
 	totalDonationsToGiveth: number;
 	totalUsdValueToGiveth: number;
 	averagePercentageToGiveth: number;
-}
-
-export interface IRecurringDonationdPerTokenRecord {
-	token: string;
-	total: number;
-}
-
-export interface IResFormatPerToken extends IResFormat {
-	totalPerToken: IRecurringDonationdPerTokenRecord[];
-}
-
-export interface IFetchReccuringDonationsCount {
-	data: {
-		recurringDonationsCountPerDate: IResFormatPerToken;
-	};
-}
-
-export interface IFetchRecurringDonationsTotalUSD {
-	data: {
-		recurringDonationsTotalStreamedUsdPerDate: IResFormatPerToken;
-	};
 }
 
 export interface IVouchCountPerMonth {

@@ -2,7 +2,7 @@ export const fetchDonorsCount = `
   query (
     $fromDate: String
     $toDate: String
-    $networkId: Float
+    $networkId: Int
     $onlyEndaoment: Boolean
   ) {
     totalDonorsCountPerDate(

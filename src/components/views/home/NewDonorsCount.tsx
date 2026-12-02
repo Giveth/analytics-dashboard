@@ -10,6 +10,7 @@ import {
 import styled from 'styled-components';
 import { Col, Row } from '../../styled-components/grid';
 import Spinner from '../../Spinner';
+import { StatsError } from '../../StatsStatus';
 import {
 	firstOfNextMonth,
 	thousandsSeparator,
@@ -19,13 +20,11 @@ import { IconWithTooltip } from '../../IconWithTooltip';
 import { FlexCenter } from '../../styled-components/flex';
 import useNewDonorsCount from '../../../hooks/useNewDonorsCount';
 import DatePicker from '../../DatePicker';
-import type { BackendVersion } from '../../../lib/requests';
 
-const DonorsCount = ({ version = 'v5' }: { version?: BackendVersion }) => {
+const DonorsCount = () => {
 	const [fromDate, setFromDate] = useState(firstOfThisMonth());
 	const [toDate, setToDate] = useState(firstOfNextMonth());
-	const { newDonorsCount, loading } = useNewDonorsCount(
-		version,
+	const { newDonorsCount, loading, error } = useNewDonorsCount(
 		fromDate,
 		toDate,
 	);
@@ -60,6 +59,8 @@ const DonorsCount = ({ version = 'v5' }: { version?: BackendVersion }) => {
 				<H6>Total:</H6>
 				{loading ? (
 					<Spinner />
+				) : error ? (
+					<StatsError message={error} />
 				) : (
 					<H2>{thousandsSeparator(newDonorsCount)}</H2>
 				)}
