@@ -11,6 +11,7 @@ import React, { useState } from 'react';
 import { Col, Row } from '../../styled-components/grid';
 import useProjectsCount from '../../../hooks/useProjectsCount';
 import Spinner from '../../Spinner';
+import { StatsError } from '../../StatsStatus';
 import {
 	firstOfNextMonth,
 	firstOfGiveth,
@@ -30,7 +31,7 @@ const ProjectsCount = () => {
 	const [onlyVerified, setOnlyVerified] = useState(false);
 	const [onlyListed, setOnlyListed] = useState(false);
 
-	const { projectsCount, loading } = useProjectsCount(
+	const { projectsCount, loading, error } = useProjectsCount(
 		fromDate,
 		toDate,
 		selectedNetworkId,
@@ -103,12 +104,20 @@ const ProjectsCount = () => {
 			<Col md={1} />
 			<Col md={2}>
 				<H6>Total:</H6>
-				{loading ? <Spinner /> : <H2>{thousandsSeparator(total)}</H2>}
+				{loading ? (
+					<Spinner />
+				) : error ? (
+					<StatsError message={error} />
+				) : (
+					<H2>{thousandsSeparator(total)}</H2>
+				)}
 			</Col>
 			{loading ? (
 				<Spinner />
+			) : error ? null : totalPerMonthAndYear ? (
+				<ProjectsChart totalPerMonthAndYear={totalPerMonthAndYear} />
 			) : (
-				<ProjectsChart totalPerMonthAndYear={totalPerMonthAndYear!} />
+				<StatsError message='the monthly breakdown was not returned' />
 			)}
 		</RowStyled>
 	);

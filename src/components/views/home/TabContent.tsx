@@ -7,19 +7,18 @@ import NewDonorsCount from './NewDonorsCount';
 import NewDonorsDonationTotalUsd from './NewDonorsDonationTotalUsd';
 import DonationBoxMetrics from './DonationBoxMetrics';
 import MultisigSessionsCount from './MultisigSessionsCount';
-import RecurringDonationsCount from './RecurringDonationsCount';
-import RecurringDonationsTotalUsd from './RecurringDonationsTotalUsd';
 import DonationTokenStats from './DonationTokenStats';
 import VerificationDashboard from './VerificationDashboard';
+import { TABS, Tab } from './tabNames';
 
 interface TabContentProps {
-	activeTab: string;
+	activeTab: Tab;
 }
 
 const TabContent: React.FC<TabContentProps> = ({ activeTab }) => {
 	return (
 		<>
-			{activeTab === 'Donations' && (
+			{activeTab === TABS.DONATIONS && (
 				<>
 					<DonorsCount />
 					<hr />
@@ -34,33 +33,10 @@ const TabContent: React.FC<TabContentProps> = ({ activeTab }) => {
 					<DonationTokenStats />
 				</>
 			)}
-			{activeTab === 'Recurring Donations' && (
-				<>
-					<RecurringDonationsCount />
-					<hr />
-					<RecurringDonationsTotalUsd />
-				</>
-			)}
-			{activeTab === 'Projects' && (
-				<>
-					<ProjectsCount />
-				</>
-			)}
-			{activeTab === 'Multisig' && (
-				<>
-					<MultisigSessionsCount />
-				</>
-			)}
-			{activeTab === 'Optional Donation Box' && (
-				<>
-					<DonationBoxMetrics />
-				</>
-			)}
-			{activeTab === 'Verification' && (
-				<>
-					<VerificationDashboard />
-				</>
-			)}
+			{activeTab === TABS.PROJECTS && <ProjectsCount />}
+			{activeTab === TABS.MULTISIG && <MultisigSessionsCount />}
+			{activeTab === TABS.DONATION_BOX && <DonationBoxMetrics />}
+			{activeTab === TABS.VERIFICATION && <VerificationDashboard />}
 		</>
 	);
 };

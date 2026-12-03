@@ -10,6 +10,7 @@ import {
 } from '@giveth/ui-design-system';
 import { Col, Row } from '../../styled-components/grid';
 import Spinner from '../../Spinner';
+import { StatsEmpty, StatsError } from '../../StatsStatus';
 import useTotalDonations from '../../../hooks/useTotalDonations';
 import useCategoryDonations from '../../../hooks/useCategoryDonations';
 import CategoryChart from './charts/CategoryChart';
@@ -31,21 +32,28 @@ const TotalDonations = () => {
 	const [selectedNetworkId, setSelectedNetworkId] = useState<number>();
 	const [onlyVerified, setOnlyVerified] = useState(false);
 	const [onlyEndaoment, setOnlyEndaoment] = useState<boolean>(false);
-	const { totalDonations, loading: loadingTotal } = useTotalDonations(
+	const {
+		totalDonations,
+		loading: loadingTotal,
+		error: totalError,
+	} = useTotalDonations(
 		fromDate,
 		toDate,
 		selectedNetworkId,
 		onlyVerified,
 		onlyEndaoment,
 	);
-	const { categoryDonations, loading: loadingCategories } =
-		useCategoryDonations(
-			fromDate,
-			toDate,
-			selectedNetworkId,
-			onlyVerified,
-			onlyEndaoment,
-		);
+	const {
+		categoryDonations,
+		loading: loadingCategories,
+		error: categoriesError,
+	} = useCategoryDonations(
+		fromDate,
+		toDate,
+		selectedNetworkId,
+		onlyVerified,
+		onlyEndaoment,
+	);
 
 	const totalCategoryDonations = categoryDonations?.reduce(
 		(i, j) => i + j.totalUsd,
@@ -119,19 +127,29 @@ const TotalDonations = () => {
 				<H6>Total (USD):</H6>
 				{loadingTotal ? (
 					<Spinner />
+				) : totalError ? (
+					<StatsError message={totalError} />
 				) : (
 					<H2>{thousandsSeparator(total?.toFixed(2))}</H2>
 				)}
 			</Col>
 			{loadingTotal ? (
 				<Spinner />
-			) : (
+			) : totalError ? null : totalPerMonthAndYear ? (
 				<TotalDonationsChart
-					totalPerMonthAndYear={totalPerMonthAndYear!}
+					totalPerMonthAndYear={totalPerMonthAndYear}
 				/>
+			) : (
+				<StatsError message='the monthly breakdown was not returned' />
 			)}
-			{loadingCategories ? (
+			{/* The categories are scaled to the total, so the chart needs both
+			    results, and both for the filters selected now. */}
+			{loadingTotal || loadingCategories ? (
 				<Spinner />
+			) : !totalDonations || !categoryDonations ? (
+				<StatsError message={categoriesError || totalError} />
+			) : categoryDonations.length === 0 ? (
+				<StatsEmpty />
 			) : (
 				<CategoryChart categoryDonations={norCategoryDonations} />
 			)}

@@ -1,28 +1,26 @@
-import { useEffect, useState } from 'react';
-import { backendGQLRequest } from '../lib/requests';
+import useStatsQuery from './useStatsQuery';
 import { IFetchNewDonorsCount } from '../types/gql';
-import { formatDateToISO, showToastError } from '../lib/helpers';
+import { formatDateToISO } from '../lib/helpers';
 import { fetchNewDonorsCount } from '../gql/gqlDonors';
 
-const useNewDonorsCount = (fromDate: Date, toDate: Date) => {
-	const [newDonorsCount, setNewDonorsCount] = useState<number>();
-	const [loading, setLoading] = useState<boolean>(true);
+const selectNewDonorsCount = (data: IFetchNewDonorsCount['data']) =>
+	data.newDonorsCountPerDate?.total;
 
-	useEffect(() => {
-		!loading && setLoading(true);
-		const variables = {
+const useNewDonorsCount = (fromDate: Date, toDate: Date) => {
+	const {
+		data: newDonorsCount,
+		loading,
+		error,
+	} = useStatsQuery(
+		fetchNewDonorsCount,
+		{
 			fromDate: formatDateToISO(fromDate),
 			toDate: formatDateToISO(toDate),
-		};
-		backendGQLRequest(fetchNewDonorsCount, variables)
-			.then((res: IFetchNewDonorsCount) => {
-				setNewDonorsCount(res.data.newDonorsCountPerDate.total);
-			})
-			.catch(showToastError)
-			.finally(() => setLoading(false));
-	}, [fromDate, toDate]);
+		},
+		selectNewDonorsCount,
+	);
 
-	return { newDonorsCount, loading };
+	return { newDonorsCount, loading, error };
 };
 
 export default useNewDonorsCount;

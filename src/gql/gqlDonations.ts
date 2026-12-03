@@ -2,7 +2,7 @@ export const fetchTotalDonationsUSD = `
   query (
     $fromDate: String
     $toDate: String
-    $networkId: Float
+    $networkId: Int
     $onlyVerified: Boolean
     $onlyEndaoment: Boolean
   ) {
@@ -26,7 +26,7 @@ export const fetchTotalDonationsPerCategory = `
   query (
     $fromDate: String
     $toDate: String
-    $networkId: Float
+    $networkId: Int
     $onlyVerified: Boolean
     $onlyEndaoment: Boolean
   ) {
@@ -49,7 +49,7 @@ export const fetchDonationsCount = `
   query (
     $fromDate: String
     $toDate: String
-    $networkId: Float
+    $networkId: Int
     $onlyVerified: Boolean
     $onlyEndaoment: Boolean
   ) {
@@ -89,7 +89,7 @@ export const fetchDonationTokenStats = `
   query (
     $fromDate: String
     $toDate: String
-    $networkId: Float
+    $networkId: Int
   ) {
     getDonationStats(
       fromDate: $fromDate

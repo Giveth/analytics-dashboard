@@ -1,32 +1,35 @@
-import { useEffect, useState } from 'react';
-import { backendGQLRequest } from '../lib/requests';
+import useStatsQuery from './useStatsQuery';
 import { IDonationBoxMetrics } from '../types/gql';
-import { formatDateToISO, showToastError } from '../lib/helpers';
+import { formatDateToISO } from '../lib/helpers';
 import { fetchDonationBoxMetrics } from '../gql/gqlDonations';
 
-const useDonationBoxMetrics = (fromDate: Date, toDate: Date) => {
-	const [donationMetrics, setDonationMetrics] =
-		useState<IDonationBoxMetrics | null>(null);
-	const [loading, setLoading] = useState<boolean>(true);
+// All three figures are shown, so a reply missing any of them is not usable.
+const selectDonationMetrics = (data: {
+	donationMetrics?: Partial<IDonationBoxMetrics> | null;
+}) => {
+	const metrics = data.donationMetrics;
+	return typeof metrics?.totalDonationsToGiveth === 'number' &&
+		typeof metrics.totalUsdValueToGiveth === 'number' &&
+		typeof metrics.averagePercentageToGiveth === 'number'
+		? (metrics as IDonationBoxMetrics)
+		: undefined;
+};
 
-	useEffect(() => {
-		setLoading(true);
-		const variables = {
+const useDonationBoxMetrics = (fromDate: Date, toDate: Date) => {
+	const {
+		data: donationMetrics,
+		loading,
+		error,
+	} = useStatsQuery(
+		fetchDonationBoxMetrics,
+		{
 			fromDate: formatDateToISO(fromDate),
 			toDate: formatDateToISO(toDate),
-		};
-		backendGQLRequest(fetchDonationBoxMetrics, variables)
-			.then(res => {
-				if (res.errors) {
-					throw new Error(res.errors[0].message);
-				}
-				setDonationMetrics(res.data.donationMetrics);
-			})
-			.catch(showToastError)
-			.finally(() => setLoading(false));
-	}, [fromDate, toDate]);
+		},
+		selectDonationMetrics,
+	);
 
-	return { donationMetrics, loading };
+	return { donationMetrics, loading, error };
 };
 
 export default useDonationBoxMetrics;

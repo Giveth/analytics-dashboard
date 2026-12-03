@@ -10,6 +10,7 @@ import {
 import styled from 'styled-components';
 import { Col, Row } from '../../styled-components/grid';
 import Spinner from '../../Spinner';
+import { StatsError } from '../../StatsStatus';
 import useDonorsCount from '../../../hooks/useDonorsCount';
 import {
 	firstOfNextMonth,
@@ -28,7 +29,7 @@ const DonorsCount = () => {
 	const [toDate, setToDate] = useState(firstOfNextMonth());
 	const [selectedNetworkId, setSelectedNetworkId] = useState<number>();
 	const [onlyEndaoment, setOnlyEndaoment] = useState<boolean>(false);
-	const { donorsCount, loading } = useDonorsCount(
+	const { donorsCount, loading, error } = useDonorsCount(
 		fromDate,
 		toDate,
 		selectedNetworkId,
@@ -85,12 +86,20 @@ const DonorsCount = () => {
 			<Col md={1} />
 			<Col md={2}>
 				<H6>Total:</H6>
-				{loading ? <Spinner /> : <H2>{thousandsSeparator(total)}</H2>}
+				{loading ? (
+					<Spinner />
+				) : error ? (
+					<StatsError message={error} />
+				) : (
+					<H2>{thousandsSeparator(total)}</H2>
+				)}
 			</Col>
 			{loading ? (
 				<Spinner />
+			) : error ? null : totalPerMonthAndYear ? (
+				<DonorsChart totalPerMonthAndYear={totalPerMonthAndYear} />
 			) : (
-				<DonorsChart totalPerMonthAndYear={totalPerMonthAndYear!} />
+				<StatsError message='the monthly breakdown was not returned' />
 			)}
 		</RowStyled>
 	);

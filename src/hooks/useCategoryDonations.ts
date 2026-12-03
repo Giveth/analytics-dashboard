@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
-import { backendGQLRequest } from '../lib/requests';
+import useStatsQuery from './useStatsQuery';
+import { IFetchTotalDonationsPerCategory } from '../types/gql';
+import { formatDateToISO } from '../lib/helpers';
 import { fetchTotalDonationsPerCategory } from '../gql/gqlDonations';
-import {
-	IFetchTotalDonationsPerCategory,
-	ITotalDonationsPerCategory,
-} from '../types/gql';
-import { formatDateToISO, showToastError } from '../lib/helpers';
+
+const selectCategoryDonations = (
+	data: IFetchTotalDonationsPerCategory['data'],
+) => data.totalDonationsPerCategory;
 
 const useCategoryDonations = (
 	fromDate: Date,
@@ -14,29 +14,23 @@ const useCategoryDonations = (
 	onlyVerified?: boolean,
 	onlyEndaoment?: boolean,
 ) => {
-	const [categoryDonations, setCategoryDonations] =
-		useState<ITotalDonationsPerCategory[]>();
-	const [loading, setLoading] = useState<boolean>(true);
-
-	useEffect(() => {
-		!loading && setLoading(true);
-		const variables = {
+	const {
+		data: categoryDonations,
+		loading,
+		error,
+	} = useStatsQuery(
+		fetchTotalDonationsPerCategory,
+		{
 			fromDate: formatDateToISO(fromDate),
 			toDate: formatDateToISO(toDate),
 			networkId: selectedNetworkId,
 			onlyVerified,
 			onlyEndaoment,
-		};
-		backendGQLRequest(fetchTotalDonationsPerCategory, variables)
-			.then((res: IFetchTotalDonationsPerCategory) => {
-				const total = res.data.totalDonationsPerCategory;
-				setCategoryDonations(total);
-			})
-			.catch(showToastError)
-			.finally(() => setLoading(false));
-	}, [fromDate, toDate, selectedNetworkId, onlyVerified, onlyEndaoment]);
+		},
+		selectCategoryDonations,
+	);
 
-	return { categoryDonations, loading };
+	return { categoryDonations, loading, error };
 };
 
 export default useCategoryDonations;

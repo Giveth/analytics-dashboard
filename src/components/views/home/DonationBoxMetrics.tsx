@@ -10,6 +10,7 @@ import {
 } from '@giveth/ui-design-system';
 import { Col, Row } from '../../styled-components/grid';
 import Spinner from '../../Spinner';
+import { StatsError } from '../../StatsStatus';
 import useDonationBoxMetrics from '../../../hooks/useDonationBoxMetrics';
 import { IconWithTooltip } from '../../IconWithTooltip';
 import { FlexCenter } from '../../styled-components/flex';
@@ -26,7 +27,7 @@ const DonationBoxMetrics = () => {
 	const [fromDate, setFromDate] = useState(firstOfThisMonth());
 	const [toDate, setToDate] = useState(firstOfNextMonth());
 
-	const { donationMetrics, loading } = useDonationBoxMetrics(
+	const { donationMetrics, loading, error } = useDonationBoxMetrics(
 		fromDate,
 		toDate,
 	);
@@ -66,23 +67,34 @@ const DonationBoxMetrics = () => {
 			</Col>
 			<Col md={1} />
 			<Col md={2}>
-				<H6>Total Donations to Giveth Using Donation Box:</H6>
-				{loading ? <Spinner /> : <H2>{totalDonationsToGiveth || 0}</H2>}
-				<br />
-				<H6>Total USD Value to Giveth Using Donation Box:</H6>
-				{loading ? (
-					<Spinner />
+				{error ? (
+					<StatsError message={error} />
 				) : (
-					<H2>{formatNumber(totalUsdValueToGiveth)}</H2>
-				)}
-				<br />
-				<H6>
-					Average Percentage of Donation to Giveth Using Donation Box:
-				</H6>
-				{loading ? (
-					<Spinner />
-				) : (
-					<H2>{formatNumber(averagePercentageToGiveth)}%</H2>
+					<>
+						<H6>Total Donations to Giveth Using Donation Box:</H6>
+						{loading ? (
+							<Spinner />
+						) : (
+							<H2>{totalDonationsToGiveth || 0}</H2>
+						)}
+						<br />
+						<H6>Total USD Value to Giveth Using Donation Box:</H6>
+						{loading ? (
+							<Spinner />
+						) : (
+							<H2>{formatNumber(totalUsdValueToGiveth)}</H2>
+						)}
+						<br />
+						<H6>
+							Average Percentage of Donation to Giveth Using
+							Donation Box:
+						</H6>
+						{loading ? (
+							<Spinner />
+						) : (
+							<H2>{formatNumber(averagePercentageToGiveth)}%</H2>
+						)}
+					</>
 				)}
 			</Col>
 		</RowStyled>
