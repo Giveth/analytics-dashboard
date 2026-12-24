@@ -34,7 +34,7 @@ graph TD
 
 ### Tech Stack
 
--   **Frontend Framework**: Next.js 13
+-   **Frontend Framework**: Next.js 16
 -   **UI Library**: React 18
 -   **Styling**: Styled Components, Giveth UI Design System
 -   **Charts**: Highcharts
@@ -68,7 +68,7 @@ The tabs marked "(legacy)" use independent services: Multisig reads the SIWE aut
 
 ### Prerequisites
 
--   Node.js (v16 or higher recommended)
+-   Node.js (v20.9 or higher required)
 -   Yarn package manager
 -   Git
 -   Web3 wallet (for blockchain interactions)

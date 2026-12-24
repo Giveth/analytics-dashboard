@@ -13,29 +13,29 @@
   },
   "dependencies": {
     "@giveth/ui-design-system": "^1.9.1",
-    "highcharts": "^10.3.1",
-    "highcharts-react-official": "^3.1.0",
-    "next": "13.0.1",
-    "react": "18.2.0",
+    "highcharts": "^11.4.9",
+    "highcharts-react-official": "^3.2.4",
+    "next": "16.5.3",
+    "react": "18.3.1",
     "react-datepicker": "^4.8.0",
-    "react-dom": "18.2.0",
+    "react-dom": "18.3.1",
     "react-hot-toast": "^2.4.1",
     "react-lottie": "^1.2.3",
     "styled-components": "^5.3.6",
-    "viem": "^2.21.48"
+    "viem": "^2.58.15"
   },
   "devDependencies": {
-    "@types/node": "18.11.9",
-    "@types/react": "18.0.24",
+    "@types/node": "^24.19.5",
+    "@types/react": "18.3.33",
     "@types/react-datepicker": "^4.8.0",
-    "@types/react-dom": "18.0.8",
+    "@types/react-dom": "^18.3.0",
     "@types/react-lottie": "^1.2.6",
     "@types/styled-components": "^5.1.26",
     "@typescript-eslint/eslint-plugin": "^5.42.0",
     "@typescript-eslint/parser": "^5.42.0",
     "babel-plugin-styled-components": "^1.13.2",
-    "eslint": "8.26.0",
-    "eslint-config-next": "^13.0.1",
+    "eslint": "^8.57.1",
+    "eslint-config-next": "^15.5.31",
     "eslint-config-prettier": "^8.5.0",
     "eslint-import-resolver-typescript": "^3.5.2",
     "eslint-plugin-import": "^2.26.0",
@@ -45,5 +45,11 @@
     "eslint-plugin-unused-imports": "^2.0.0",
     "prettier": "^2.7.1",
     "typescript": "^5.6.3"
+  },
+  "resolutions": {
+    "@types/react": "18.3.33",
+    "@giveth/ui-design-system/next": "16.5.3",
+    "@giveth/ui-design-system/react": "18.3.1",
+    "@giveth/ui-design-system/react-dom": "18.3.1"
   }
 }
